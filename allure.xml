@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--  <!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">-->
+<suite name="Allure Suite">
+    <listeners>
+        <!-- Allure Reports Listener -->
+        <listener class-name="utilities.AllureReportManager"/>
+    </listeners>
+
+    <test thread-count="5" name="Allure Test">
+
+        <parameter name="os" value="Windows"/>
+        <parameter name="browser" value="chrome"/>
+
+        <classes>
+            <class name="testCases.TC001_AccountRegistrationTest"/>
+            <class name="testCases.TC002_LoginTest"/>
+        </classes>
+
+    </test>
+
+</suite>
