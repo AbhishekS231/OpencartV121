@@ -1,40 +1,41 @@
+
 package pageObjects;
 
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.FindBy;
 
-public class HomePage extends BasePage{
+public class HomePage extends BasePage {
 
-	
-	public HomePage(WebDriver driver)
-	{
-		super(driver);
-	}
-	
-@FindBy(xpath="//span[normalize-space()='My Account']") 
-WebElement lnkMyaccount;
+    // Constructor
+    public HomePage(WebDriver driver) {
+        super(driver);
+    }
 
-@FindBy(xpath="//a[normalize-space()='Register']") 
-WebElement lnkRegister;
+    // My Account parent link
+    @FindBy(xpath = "//div[@id='top-links']//a[.//span[normalize-space()='My Account']]")
+    WebElement lnkMyaccount;
 
-@FindBy(linkText = "Login")   // Login link added in step5
-WebElement linkLogin;
+    // Register link
+    @FindBy(xpath = "//a[normalize-space()='Register']")
+    WebElement lnkRegister;
 
+    // Login link
+    @FindBy(linkText = "Login")
+    WebElement linkLogin;
 
-public void clickMyAccount()
-{
-	lnkMyaccount.click();
-}
+    // Click My Account
+    public void clickMyAccount() {
+        lnkMyaccount.click();
+    }
 
-public void clickRegister()
-{
-	lnkRegister.click();
-}
+    // Click Register
+    public void clickRegister() {
+        lnkRegister.click();
+    }
 
-public void clickLogin()
-{
-	linkLogin.click();
-}
-
+    // Click Login
+    public void clickLogin() {
+        linkLogin.click();
+    }
 }
