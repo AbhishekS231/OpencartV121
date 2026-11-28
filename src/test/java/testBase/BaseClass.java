@@ -206,7 +206,7 @@ public class BaseClass {
 
     @AfterClass(groups = {"Sanity", "Regression", "Master"})
     public void tearDown() {
-
+    	
         if (driver != null) {
 
             driver.quit();
