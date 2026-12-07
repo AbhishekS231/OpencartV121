@@ -1,4 +1,3 @@
-
 package testCases;
 
 import org.testng.Assert;
@@ -9,44 +8,14 @@ import testBase.BaseClass;
 
 public class TC_004_Search extends BaseClass {
 
-    @Test(groups={"Regression","Master"})
+    @Test(groups = {"Regression", "Master"})
     public void verify_search_product() {
+        SearchPage sp = new SearchPage(driver);
 
-        logger.info("***** Starting TC_004_Search *****");
+        sp.searchProduct("Phone");
+        sp.scrollToAddToCart();
 
-        try {
-
-            // SearchPage
-            SearchPage sp = new SearchPage(driver);
-
-            logger.info("Searching for Phone...");
-
-            sp.searchProduct("Phone");
-
-            logger.info("Scrolling to Add to Cart button...");
-
-            sp.scrollToAddToCart();
-
-            logger.info("Validating Add to Cart button...");
-
-            boolean target = sp.isAddToCartDisplayed();
-
-            Assert.assertTrue(target,
-                    "Add to Cart button is not displayed!");
-
-            logger.info("Search test passed successfully.");
-
-        }
-        catch (Exception e) {
-
-            logger.error("Test failed: " + e.getMessage());
-
-            Assert.fail("Test failed: " + e.getMessage());
-
-        }
-        finally {
-
-            logger.info("***** Finished TC_004_Search *****");
-        }
+        Assert.assertTrue(sp.isAddToCartDisplayed(),
+                "Add to Cart button is not displayed!");
     }
 }

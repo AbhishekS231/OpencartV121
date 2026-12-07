@@ -1,0 +1,18 @@
+{
+  "servers": {
+    "selenium-mcp": {
+      "type": "stdio",
+      "command": "C:\\apache-maven-3.9.16\\bin\\mvn.cmd",
+      "args": [
+        "--batch-mode",
+        "-q",
+        "-f",
+        "C:\\Users\\Abhishek Sharma\\eclipse-workspace\\OpencartV121\\pom.xml",
+        "test-compile",
+        "exec:java",
+        "-Dexec.mainClass=mcp.SeleniumMcpServer",
+        "-Dexec.classpathScope=test"
+      ]
+    }
+  }
+}
