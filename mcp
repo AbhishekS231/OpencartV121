@@ -1,0 +1,71 @@
+# AI Terminologies – One-Page Quick Notes
+
+| Concept             | Simple Meaning                                | Example                         |
+| ------------------- | --------------------------------------------- | ------------------------------- |
+| **AI**              | Machines performing intelligent tasks         | Google Maps                     |
+| **ML**              | AI that learns from data                      | Spam detection                  |
+| **Deep Learning**   | ML using neural networks                      | Face recognition                |
+| **GenAI**           | AI that creates new content                   | ChatGPT creating images or code |
+| **LLM**             | Model that understands and generates language | GPT, Gemini, Claude             |
+| **Prompt**          | Instruction given to AI                       | "Write a Selenium test"         |
+| **AI Agent**        | AI system that makes decisions and uses tools | Copilot running a test          |
+| **NLP**             | Helps computers understand language           | Google Translate                |
+| **Computer Vision** | Helps computers understand images             | Object detection                |
+| **Robotics**        | Machines performing physical tasks            | Robot assembling a car          |
+| **MCP**             | Standard connecting AI applications to tools  | Connect Copilot to Selenium     |
+| **MCP Server**      | Program that exposes tools through MCP        | `SeleniumMcpServer.java`        |
+| **MCP Tool**        | Function that performs a task                 | `run_test`                      |
+
+## How They Connect
+
+```
+AI
+├── ML → Deep Learning
+└── GenAI → LLM (one model family)
+
+LLM → AI Agent → MCP → MCP Server → MCP Tool
+```
+
+*This is a simplified view. These concepts overlap. MCP is a protocol, not an AI branch.*
+
+## Real-World Example – Our Selenium Project
+
+**Prompt:** "Run TC_004_Search."
+
+```
+User
+  ↓
+GitHub Copilot (LLM + Agent)
+  ↓
+MCP Protocol
+  ↓
+SeleniumMcpServer.java
+  ↓
+run_test Tool
+  ↓
+Maven + TestNG
+  ↓
+Selenium Test Result
+  ↓
+Copilot responds to User
+```
+
+**Result:** `Tests: 1 | Failures: 0 | BUILD SUCCESS`
+
+## Remember
+
+- **LLM** – Understands
+- **Agent** – Decides
+- **MCP** – Connects
+- **Server** – Provides
+- **Tool** – Executes
+
+Cursor (AI Agent)
+       |
+   MCP Protocol
+       |
+  Appium MCP Server
+       |
+    Appium Tools
+       |
+  Mobile Automation
