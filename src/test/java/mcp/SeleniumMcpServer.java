@@ -1,9 +1,11 @@
 package mcp;
 
 import java.io.BufferedReader;
-import java.io.File;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -19,26 +21,25 @@ import io.modelcontextprotocol.spec.McpSchema.ServerCapabilities;
 
 public class SeleniumMcpServer {
 
-	private static final String PROJECT_PATH =
-			"C:\\Users\\Abhishek Sharma\\eclipse-workspace\\OpencartV121";
+	private static final Path PROJECT_PATH =
+			Path.of("C:\\Users\\Abhishek Sharma\\eclipse-workspace\\OpencartV121");
 
-	private static final String MAVEN_PATH =
-			"C:\\apache-maven-3.9.16\\bin\\mvn.cmd";
+	private static final Path MAVEN_PATH =
+			Path.of("C:\\apache-maven-3.9.16\\bin\\mvn.cmd");
 
 	private static final int MAX_EXECUTION_MINUTES = 10;
+	private static final int MAX_OUTPUT_CHARS = 100_000;
+	private static final int PROCESS_CLEANUP_SECONDS = 5;
 
-	// Approved test classes exposed by the run_test MCP tool.
 	private static final List<String> APPROVED_TESTS = List.of(
 			"TC001_AccountRegistrationTest",
 			"TC002_LoginTest",
 			"TC003_LoginDDT",
 			"TC_004_Search");
 
-	// Retain the server reference for the lifetime of the Java process.
 	private static McpSyncServer server;
 
 	public static void main(String[] args) {
-		// STDIO is required because this server is launched as a child process.
 		StdioServerTransportProvider transport =
 				new StdioServerTransportProvider(McpJsonDefaults.getMapper());
 
@@ -48,7 +49,6 @@ public class SeleniumMcpServer {
 				.toolCall(createRunTestTool(), SeleniumMcpServer::runTest)
 				.build();
 
-		// MCP protocol traffic must stay on stdout; this status message uses stderr.
 		System.err.println("Selenium MCP Server initialized (version 1.3.0).");
 	}
 
@@ -73,13 +73,16 @@ public class SeleniumMcpServer {
 			McpSchema.CallToolRequest request) {
 
 		Object argument = request.arguments().get("testClass");
-		if (!(argument instanceof String)) {
+		if (!(argument instanceof String testClass) || testClass.isBlank()) {
 			return errorResult("testClass is required.");
 		}
-
-		String testClass = (String) argument;
 		if (!APPROVED_TESTS.contains(testClass)) {
 			return errorResult("Test not allowed: " + testClass);
+		}
+
+		String configurationError = validateExecutionEnvironment();
+		if (configurationError != null) {
+			return errorResult(configurationError);
 		}
 
 		Process process = null;
@@ -87,20 +90,18 @@ public class SeleniumMcpServer {
 
 		try {
 			List<String> command = new ArrayList<>();
-			command.add(MAVEN_PATH);
+			command.add(MAVEN_PATH.toString());
 			command.add("--batch-mode");
 
 			if ("TC_004_Search".equals(testClass)) {
-				// Search.XML contains the os and browser parameters required by BaseClass.
 				command.add("-Dsurefire.suiteXmlFiles=Search.XML");
 			} else {
 				command.add("-Dtest=" + testClass);
 			}
-
 			command.add("test");
 
 			ProcessBuilder processBuilder = new ProcessBuilder(command);
-			processBuilder.directory(new File(PROJECT_PATH));
+			processBuilder.directory(PROJECT_PATH.toFile());
 			processBuilder.redirectErrorStream(true);
 
 			process = processBuilder.start();
@@ -113,16 +114,13 @@ public class SeleniumMcpServer {
 			outputReader.start();
 
 			boolean completed = process.waitFor(MAX_EXECUTION_MINUTES, TimeUnit.MINUTES);
-
 			if (!completed) {
-				process.destroyForcibly();
-				if (outputReader.isAlive()) {
-					outputReader.join(2000);
-				}
+				destroyProcess(process);
+				joinOutputReader(outputReader);
 				return errorResult("Test execution timed out.\n" + snapshot(output));
 			}
 
-			outputReader.join(5000);
+			joinOutputReader(outputReader);
 			int exitCode = process.exitValue();
 			String response = "Test: " + testClass
 					+ "\nExit code: " + exitCode
@@ -133,11 +131,47 @@ public class SeleniumMcpServer {
 					.isError(exitCode != 0)
 					.build();
 
-		} catch (Exception exception) {
+		} catch (InterruptedException exception) {
+			Thread.currentThread().interrupt();
 			if (process != null && process.isAlive()) {
-				process.destroyForcibly();
+				destroyProcess(process);
+			}
+			return errorResult("Test execution was interrupted.");
+		} catch (IOException | SecurityException exception) {
+			if (process != null && process.isAlive()) {
+				destroyProcess(process);
 			}
 			return errorResult("Error starting or running the test: " + exception.getMessage());
+		}
+	}
+
+	private static String validateExecutionEnvironment() {
+		if (!Files.isDirectory(PROJECT_PATH)) {
+			return "Project directory not found: " + PROJECT_PATH;
+		}
+		if (!Files.isRegularFile(MAVEN_PATH)) {
+			return "Maven executable not found: " + MAVEN_PATH;
+		}
+		return null;
+	}
+
+	private static void destroyProcess(Process process) {
+		process.destroy();
+		try {
+			if (!process.waitFor(PROCESS_CLEANUP_SECONDS, TimeUnit.SECONDS)) {
+				process.destroyForcibly();
+			}
+		} catch (InterruptedException exception) {
+			Thread.currentThread().interrupt();
+			process.destroyForcibly();
+		}
+	}
+
+	private static void joinOutputReader(Thread outputReader) {
+		try {
+			outputReader.join(5000);
+		} catch (InterruptedException exception) {
+			Thread.currentThread().interrupt();
 		}
 	}
 
@@ -147,15 +181,27 @@ public class SeleniumMcpServer {
 
 			String line;
 			while ((line = reader.readLine()) != null) {
-				synchronized (output) {
-					output.append(line).append(System.lineSeparator());
-				}
+				appendOutput(output, line);
 			}
-		} catch (Exception exception) {
-			synchronized (output) {
-				output.append("Output error: ")
-						.append(exception.getMessage())
-						.append(System.lineSeparator());
+		} catch (IOException exception) {
+			appendOutput(output, "Output error: " + exception.getMessage());
+		}
+	}
+
+	private static void appendOutput(StringBuilder output, String line) {
+		synchronized (output) {
+			if (output.length() >= MAX_OUTPUT_CHARS) {
+				return;
+			}
+
+			String separator = System.lineSeparator();
+			int remaining = MAX_OUTPUT_CHARS - output.length();
+			String text = line + separator;
+			if (text.length() > remaining) {
+				output.append(text, 0, Math.max(0, remaining));
+				output.append("\n[Output truncated]");
+			} else {
+				output.append(text);
 			}
 		}
 	}
