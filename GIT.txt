@@ -122,5 +122,6 @@ Merge
 Push
 
 Stash is optional. Use it when you need to temporarily put unfinished changes aside.
-
+Browser Configuration: Firefox
+Execution Mode: Remote Grid
 **Corporate tip:** Always check your team's branching strategy (`main`, `master`, or `develop`) before creating a feature branch. Also, resolve merge conflicts and verify your tests before pushing.
