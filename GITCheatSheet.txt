@@ -1,0 +1,359 @@
+# Git Commands Cheat Sheet 🚀
+--CHECK THE CONFLICT----
+**Corporate Workflow | Selenium MCP Project | Quick Reference**
+
+## Example Branches
+
+- Main: `main`
+- Feature: `feature/mcp-git-integration`
+- Developer 1: `feature/dev1-config-update`
+- Developer 2: `feature/dev2-config-update`
+- Remote: `origin`
+
+---
+
+## 1. Basic Git Commands
+
+| Command | Meaning / Use |
+|---|---|
+| `git status` | Check file status |
+| `git branch` | List local branches |
+| `git branch -a` | List local and remote branches |
+| `git checkout main` | Switch to main |
+| `git checkout -b branch-name` | Create and switch to a new branch |
+| `git switch branch-name` | Switch branch |
+| `git switch -c branch-name` | Create and switch branch |
+| `git add .` | Stage changes in current directory |
+| `git add -A` | Stage all changes |
+| `git commit -m "message"` | Commit changes |
+| `git log --oneline` | View commit history |
+| `git log --oneline --graph --all` | View visual branch history |
+
+## 2. Stash Commands
+
+| Command | Meaning |
+|---|---|
+| `git stash` | Save tracked changes temporarily |
+| `git stash -u` | Save tracked and untracked changes |
+| `git stash list` | List saved stashes |
+| `git stash pop` | Restore and remove latest stash |
+| `git stash apply` | Restore but keep stash |
+| `git stash drop` | Delete latest stash |
+| `git stash clear` | Delete all stashes |
+| `git stash push -u -m "WIP"` | Save changes with a description |
+
+## 3. Pull, Fetch & Merge
+
+| Command | Meaning |
+|---|---|
+| `git fetch origin` | Download remote updates without integrating |
+| `git fetch origin main` | Fetch remote main updates |
+| `git pull origin main` | Fetch and integrate remote main |
+| `git merge main` | Merge local main into current branch |
+| `git merge origin/main` | Merge fetched remote main into current branch |
+| `git merge --abort` | Cancel an ongoing merge |
+| `git diff main` | Compare current working tree with main |
+
+**Remember:**
+- Fetch = Download changes.
+- Pull = Fetch + integrate changes.
+- Merge = Combine changes from another branch into your current branch.
+
+## 4. Push Commands
+
+| Command | Meaning |
+|---|---|
+| `git push -u origin branch-name` | First push and set upstream |
+| `git push` | Push subsequent commits |
+| `git push origin branch-name` | Push a specific branch |
+| `git push origin --delete branch-name` | Delete remote branch |
+
+## 5. Git Conflict Resolution Commands
+
+| Command | Meaning |
+|---|---|
+| `git status` | Identify conflicted files |
+| `git diff` | Inspect changes |
+| `git diff --name-only --diff-filter=U` | List unresolved conflicted files |
+| `git merge --abort` | Cancel the merge |
+| `git add filename` | Mark resolved file as staged |
+| `git commit -m "Resolve merge conflict"` | Complete merge |
+| `git push` | Push resolved changes |
+
+### What does a merge conflict look like?
+
+When two developers modify the same lines differently, Git may display:
+
+```text
+<<<<<<< HEAD
+Browser Configuration: Chrome
+Execution Mode: Local
+=======
+Browser Configuration: Firefox
+Execution Mode: Remote Grid
+>>>>>>> feature/dev2-config-update
+```
+
+**Meaning:**
+
+- `<<<<<<< HEAD` = Current branch changes.
+- `=======` = Separates the two versions.
+- `>>>>>>> branch-name` = Incoming branch changes.
+
+Remove the conflict markers and retain the correct final code.
+
+Example of resolved content:
+
+```text
+Browser Configuration: Chrome
+Execution Mode: Remote Grid
+```
+
+Then execute:
+
+```bash
+git add GIT.txt
+git commit -m "Resolve browser configuration conflict"
+git push
+```
+
+**Important:** Git does not automatically decide which developer's changes are correct. The developer must resolve the conflict.
+
+## 6. What Do Git Shortcuts Mean?
+
+| Shortcut | Full Form / Meaning |
+|---|---|
+| `-b` | Create branch (checkout) |
+| `-m` | Message |
+| `-u` (stash) | Include untracked files |
+| `-u` (push) | Set upstream tracking |
+| `-a` | All (meaning depends on command) |
+| `-v` | Verbose |
+| `.` | Current directory |
+| `origin` | Conventional name for remote repository |
+| `HEAD` | Currently checked-out commit |
+| `WIP` | Work In Progress |
+| `PR` | Pull Request |
+
+**Remember:** The same shortcut can have different meanings depending on the Git command.
+
+---
+
+## 7. Corporate Workflow – Copy & Paste
+
+### Daily Feature Development Workflow
+
+```bash
+# 1. Update main
+git checkout main
+git pull origin main
+
+# 2. Create feature branch
+git checkout -b feature/mcp-git-integration
+
+# 3. Check changes
+git status
+
+# 4. Save unfinished work (optional)
+git stash push -u -m "WIP: MCP integration"
+
+# 5. Restore work (when required)
+git stash pop
+
+# 6. Stage and commit
+git add .
+git commit -m "MCP-101: Implement MCP integration"
+
+# 7. Update feature branch with latest main
+git checkout main
+git pull origin main
+
+git checkout feature/mcp-git-integration
+git merge main
+
+# 8. Run tests and push
+git push -u origin feature/mcp-git-integration
+```
+
+Create a Pull Request on GitHub:
+
+`feature/mcp-git-integration` → `main`
+
+---
+
+## 8. Practical Git Merge Conflict Scenario
+
+**Real-world situation: Two developers modify the same file.**
+
+### Scenario
+
+- Developer 1 changes browser configuration to Chrome.
+- Developer 2 changes browser configuration to Firefox.
+- Both developers start from the same main branch.
+- Developer 1's PR is merged first.
+- Developer 2's PR now has conflicting changes.
+
+### Step 1: Developer 1 creates a feature branch
+
+```bash
+git checkout main
+git pull origin main
+
+git checkout -b feature/dev1-config-update
+```
+
+Modify `GIT.txt`:
+
+```text
+Browser Configuration: Chrome
+Execution Mode: Local
+```
+
+Commit and push:
+
+```bash
+git add GIT.txt
+git commit -m "Update browser configuration by Developer 1"
+git push -u origin feature/dev1-config-update
+```
+
+### Step 2: Developer 2 creates another feature branch
+
+Start from the original main branch:
+
+```bash
+git checkout main
+
+git checkout -b feature/dev2-config-update
+```
+
+Modify the same lines in `GIT.txt`:
+
+```text
+Browser Configuration: Firefox
+Execution Mode: Remote Grid
+```
+
+Commit and push:
+
+```bash
+git add GIT.txt
+git commit -m "Update browser configuration by Developer 2"
+git push -u origin feature/dev2-config-update
+```
+
+### Step 3: Create Pull Requests
+
+On GitHub:
+
+- PR #5: `feature/dev1-config-update` → `main`
+- PR #6: `feature/dev2-config-update` → `main`
+
+Merge PR #5 first.
+
+Expected result: PR #5 merges successfully. PR #6 cannot be merged automatically because both branches changed the same lines.
+
+### Step 4: Resolve conflict in Developer 2's branch
+
+```bash
+git checkout feature/dev2-config-update
+
+git fetch origin
+
+git merge origin/main
+```
+
+Git will report a merge conflict.
+
+Check the conflict:
+
+```bash
+git status
+```
+
+Open `GIT.txt`, resolve the conflicting content and remove the conflict markers.
+
+Stage and commit:
+
+```bash
+git add GIT.txt
+
+git commit -m "Resolve merge conflict with main"
+
+git push
+```
+
+Now return to GitHub and check PR #6 again.
+
+Expected result: PR #6 should become mergeable, assuming no other conflicts or branch protection requirements.
+
+---
+
+## 9. Complete Git Workflow to Remember
+
+```text
+Update Main
+    ↓
+Create Feature Branch
+    ↓
+Write / Modify Code
+    ↓
+Git Add
+    ↓
+Git Commit
+    ↓
+Git Push
+    ↓
+Create Pull Request
+    ↓
+Code Review
+    ↓
+Merge PR
+    ↓
+Update Local Main
+    ↓
+Continue Development
+```
+
+### If a Merge Conflict Occurs
+
+```text
+Identify Conflict
+       ↓
+Inspect Conflicted Files
+       ↓
+Resolve Changes Manually
+       ↓
+Remove Conflict Markers
+       ↓
+Git Add
+       ↓
+Git Commit
+       ↓
+Git Push
+       ↓
+Verify Pull Request
+       ↓
+Merge PR
+```
+
+---
+
+## 10. Corporate Best Practices
+
+1. Always pull the latest main before creating a feature branch.
+2. Never directly commit to main unless your team's workflow allows it.
+3. Use meaningful branch names and commit messages.
+4. Commit small, logical changes.
+5. Use stash when temporarily switching tasks.
+6. Always review your changes before committing.
+7. Resolve merge conflicts carefully.
+8. Run Selenium/Maven tests before raising or merging a PR.
+9. Delete feature branches after successful merging if required by your team's policy.
+10. Follow your company's branching strategy (`main`, `master`, or `develop`).
+
+**Golden Rule:**
+
+Pull → Branch → Code → Add → Commit → Push → PR → Review → Merge.
+
+Stash is optional. Use it when you need to temporarily put unfinished work aside.
