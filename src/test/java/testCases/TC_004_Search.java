@@ -8,14 +8,21 @@ import testBase.BaseClass;
 
 public class TC_004_Search extends BaseClass {
 
-    @Test(groups = {"Regression", "Master"})
+    private static final String PRODUCT_TO_SEARCH = "Phone";
+
+    @Test(
+            groups = {"Regression", "Master"},
+            description = "Verify that a searched product displays the Add to Cart button"
+    )
     public void verify_search_product() {
-        SearchPage sp = new SearchPage(driver);
+        SearchPage searchPage = new SearchPage(driver);
 
-        sp.searchProduct("Phone");
-        sp.scrollToAddToCart();
+        searchPage.searchProduct(PRODUCT_TO_SEARCH);
+        searchPage.scrollToAddToCart();
 
-        Assert.assertTrue(sp.isAddToCartDisplayed(),
-                "Add to Cart button is not displayed!");
+        Assert.assertTrue(
+                searchPage.isAddToCartDisplayed(),
+                "Add to Cart button is not displayed for the searched product."
+        );
     }
 }
