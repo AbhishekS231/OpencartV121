@@ -1,0 +1,122 @@
+# **Git & GitHub Commands – Short Notes**
+
+**Format:** Command | Purpose | Example | Expected output
+
+## **1. Setup**
+
+| Command             | Purpose                        | Example / Output                   |
+| ------------------- | ------------------------------ | ---------------------------------- |
+| `git --version`     | Check Git version              | `git version 2.x.x`                |
+| `git config --list` | View Git settings              | Displays configuration             |
+| `git init`          | Initialize repository          | `Initialized empty Git repository` |
+| `git clone URL`     | Copy remote repository locally | `Cloning into...`                  |
+
+## **2. Check changes (before staging)**
+
+| Command           | Purpose                    | Example / Output               |
+| ----------------- | -------------------------- | ------------------------------ |
+| `git status`      | Check file status          | Shows modified/untracked files |
+| `git diff`        | View unstaged code changes | Shows `- old` and `+ new`      |
+| `git diff --stat` | View change summary        | Shows files and lines changed  |
+
+## **3. Stage changes**
+
+| Command                         | Purpose                      | Example / Output         |
+| ------------------------------- | ---------------------------- | ------------------------ |
+| `git add .`                     | Stage all changes            | No output if successful  |
+| `git add filename`              | Stage one file               | No output if successful  |
+| `git add -A`                    | Stage all repository changes | No output if successful  |
+| `git diff --staged`             | Review staged changes        | Shows staged differences |
+| `git restore --staged filename` | Unstage a file               | No output if successful  |
+
+## **4. Commit and history**
+
+| Command                    | Purpose                           | Example / Output             |
+| -------------------------- | --------------------------------- | ---------------------------- |
+| `git commit -m "message"`  | Save staged changes               | `[main abc123] Updated test` |
+| `git commit -am "message"` | Commit tracked-file modifications | Commit summary               |
+| `git commit --amend`       | Modify latest commit              | Opens commit editor          |
+| `git log`                  | View commit history               | Shows detailed history       |
+| `git log --oneline`        | Compact commit history            | `abc123 Updated test`        |
+| `git show`                 | View latest commit details        | Shows commit and changes     |
+
+## **5. Stash**
+
+| Command           | Purpose                                | Example / Output             |
+| ----------------- | -------------------------------------- | ---------------------------- |
+| `git stash`       | Temporarily save tracked changes       | `Saved working directory...` |
+| `git stash -u`    | Save changes including untracked files | Stash saved                  |
+| `git stash list`  | List saved stashes                     | `stash@{0}`                  |
+| `git stash pop`   | Restore and remove latest stash        | Changes restored             |
+| `git stash apply` | Restore but keep stash                 | Changes restored             |
+| `git stash drop`  | Delete one stash                       | Stash dropped                |
+| `git stash clear` | Delete all stashes                     | No output                    |
+
+## **6. Branch**
+
+| Command                       | Purpose                  | Example / Output            |
+| ----------------------------- | ------------------------ | --------------------------- |
+| `git branch`                  | List branches            | Shows local branches        |
+| `git branch feature-login`    | Create branch            | No output                   |
+| `git switch main`             | Switch branch            | `Switched to branch 'main'` |
+| `git switch -c feature-login` | Create and switch branch | `Switched to a new branch`  |
+| `git branch -d feature-login` | Delete merged branch     | `Deleted branch...`         |
+
+## **7. Merge and rebase**
+
+| Command                   | Purpose                          | Example / Output   |
+| ------------------------- | -------------------------------- | ------------------ |
+| `git merge feature-login` | Merge branch into current branch | `Merge made by...` |
+| `git merge --abort`       | Cancel merge                     | Merge aborted      |
+| `git rebase main`         | Replay current commits on main   | Rebase successful  |
+| `git rebase --abort`      | Cancel rebase                    | Rebase aborted     |
+
+## **8. Undo changes**
+
+| Command                    | Purpose                            | Example / Output       |
+| -------------------------- | ---------------------------------- | ---------------------- |
+| `git restore filename`     | Discard unstaged file changes      | No output              |
+| `git reset filename`       | Unstage file                       | No output              |
+| `git reset --soft HEAD~1`  | Undo commit, keep staged changes   | No output              |
+| `git reset --mixed HEAD~1` | Undo commit, keep unstaged changes | No output              |
+| `git reset --hard HEAD~1`  | Undo commit and discard changes    | No output; destructive |
+| `git revert HEAD`          | Reverse latest commit safely       | Creates revert commit  |
+
+## **9. GitHub / Remote**
+
+| Command                         | Purpose                        | Example / Output       |
+| ------------------------------- | ------------------------------ | ---------------------- |
+| `git remote -v`                 | View connected remote          | Shows GitHub URL       |
+| `git remote add origin URL`     | Connect GitHub repository      | No output              |
+| `git remote set-url origin URL` | Change remote URL              | No output              |
+| `git fetch origin`              | Download remote updates        | Shows fetched branches |
+| `git pull origin main`          | Download and integrate changes | `Already up to date.`  |
+| `git push origin main`          | Upload commits to GitHub       | `main -> main`         |
+| `git push -u origin main`       | Push and set upstream          | Tracking branch set    |
+
+## **10. Other useful commands**
+
+| Command              | Purpose                           | Example / Output        |
+| -------------------- | --------------------------------- | ----------------------- |
+| `git tag`            | List tags                         | Shows tags              |
+| `git tag v1.0`       | Create version tag                | No output               |
+| `git cherry-pick ID` | Apply a specific commit           | Commit created          |
+| `git blame filename` | See who changed each line         | Shows author and commit |
+| `git reflog`         | Find previous HEAD positions      | Shows recent references |
+| `git clean -n`       | Preview untracked files to delete | Lists files             |
+| `git clean -f`       | Delete untracked files            | Removes files           |
+
+## **Most important daily workflow**
+
+```
+git status
+git diff
+git add .
+git diff --staged
+git commit -m "Updated search test"
+git push
+```
+
+**Remember:** Check → Review → Stage → Verify → Commit → Push.
+
+*Outputs are illustrative; actual output depends on repository state.*
