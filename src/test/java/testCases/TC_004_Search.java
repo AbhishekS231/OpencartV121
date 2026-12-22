@@ -15,7 +15,7 @@ public class TC_004_Search extends BaseClass {
             description = "Verify that a searched product displays the Add to Cart button"
     )
     public void verify_search_product() {
-        SearchPage searchPage = new SearchPage(driver);
+        SearchPage searchPage = new SearchPage(getDriver());
 
         searchPage.searchProduct(PRODUCT_TO_SEARCH);
         searchPage.scrollToAddToCart();

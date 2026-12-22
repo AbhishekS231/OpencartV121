@@ -18,16 +18,16 @@ public class TC002_LoginTest extends BaseClass {
 		logger.info("****** Starting TC002_LoginTest ******");
 
 		try {
-			HomePage homePage = new HomePage(driver);
+			HomePage homePage = new HomePage(getDriver());
 			homePage.clickMyAccount();
 			homePage.clickLogin();
 
-			LoginPage loginPage = new LoginPage(driver);
+			LoginPage loginPage = new LoginPage(getDriver());
 			loginPage.setEmail(p.getProperty("email"));
 			loginPage.setPassword(p.getProperty("password"));
 			loginPage.clickLogin();
 
-			MyAccountPage myAccountPage = new MyAccountPage(driver);
+			MyAccountPage myAccountPage = new MyAccountPage(getDriver());
 			Assert.assertTrue(
 					myAccountPage.isMyAccountPageExists(),
 					"Login failed: the My Account page was not displayed."
