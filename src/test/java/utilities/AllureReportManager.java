@@ -20,7 +20,7 @@ public class AllureReportManager implements ITestListener {
 		try {
 
 			// Get WebDriver instance from BaseClass
-			WebDriver driver = BaseClass.driver;
+			WebDriver driver = BaseClass.getDriver();
 
 			if (driver != null) {
 

@@ -28,18 +28,18 @@ public class TC003_LoginDDT extends BaseClass {
 		try
 		{
 		//HomePage
-		HomePage hp=new HomePage(driver);
+		HomePage hp=new HomePage(getDriver());
 		hp.clickMyAccount();
 		hp.clickLogin();
 		
 		//Login
-		LoginPage lp=new LoginPage(driver);
+		LoginPage lp=new LoginPage(getDriver());
 		lp.setEmail(email);
 		lp.setPassword(pwd);
 		lp.clickLogin();
 			
 		//MyAccount
-		MyAccountPage macc=new MyAccountPage(driver);
+		MyAccountPage macc=new MyAccountPage(getDriver());
 		boolean targetPage=macc.isMyAccountPageExists();
 		
 		

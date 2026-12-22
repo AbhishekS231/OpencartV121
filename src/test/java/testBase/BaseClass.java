@@ -1,17 +1,21 @@
-
 package testBase;
 
-import java.io.File;
-import java.io.FileReader;
 import java.io.IOException;
+import java.io.InputStream;
 import java.net.URL;
-import java.text.SimpleDateFormat;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Duration;
-import java.util.Date;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 import java.util.Properties;
+import java.util.UUID;
 
 import org.apache.commons.lang3.RandomStringUtils;
-
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
 import org.openqa.selenium.OutputType;
 import org.openqa.selenium.Platform;
 import org.openqa.selenium.TakesScreenshot;
@@ -21,281 +25,210 @@ import org.openqa.selenium.edge.EdgeDriver;
 import org.openqa.selenium.firefox.FirefoxDriver;
 import org.openqa.selenium.remote.DesiredCapabilities;
 import org.openqa.selenium.remote.RemoteWebDriver;
-
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Parameters;
 
-import org.apache.logging.log4j.LogManager;
-import org.apache.logging.log4j.Logger;
-
 public class BaseClass {
 
-    // WebDriver instance shared by test classes
-    public static WebDriver driver;
+    private static final String CONFIG_RESOURCE = "/config.properties";
+    private static final String DEFAULT_GRID_URL = "http://localhost:4444/wd/hub";
+    private static final Duration IMPLICIT_WAIT = Duration.ofSeconds(10);
+    private static final DateTimeFormatter SCREENSHOT_TIMESTAMP =
+            DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss_SSS");
+    private static final ThreadLocal<WebDriver> DRIVER = new ThreadLocal<>();
 
-    // Log4j logger
-    public Logger logger;
-
-    // Properties object to read config.properties
+    protected Logger logger;
     public Properties p;
 
-    // =========================================================
-    // SETUP METHOD
-    // Executes before each test class
-    // Reads configuration and initializes the browser
-    // =========================================================
+    /** Returns the WebDriver belonging to the current TestNG worker thread. */
+    public static WebDriver getDriver() {
+        return DRIVER.get();
+    }
 
-    @BeforeClass(groups = {"Sanity", "Regression", "Master"})
+    @BeforeClass(groups = {"Sanity", "Regression", "Master", "Datadriven"})
     @Parameters({"os", "browser"})
-    public void setup(String os, String br) throws IOException {
+    public void setup(String os, String browser) throws IOException {
+        logger = LogManager.getLogger(getClass());
+        p = loadProperties();
 
-        // -----------------------------------------------------
-        // 1. Load config.properties file
-        // -----------------------------------------------------
+        String executionEnv = requiredProperty("execution_env").toLowerCase(Locale.ROOT);
+        WebDriver webDriver = null;
 
-        p = new Properties();
-
-        try (FileReader file = new FileReader("./src/test/resources/config.properties")) {
-            p.load(file);
-        }
-
-        // -----------------------------------------------------
-        // 2. Initialize Log4j logger
-        // -----------------------------------------------------
-
-        logger = LogManager.getLogger(this.getClass());
-
-        // -----------------------------------------------------
-        // 3. Read execution environment
-        // local  = Execute tests on local machine
-        // remote = Execute tests using Selenium Grid
-        // -----------------------------------------------------
-
-        String executionEnv = p.getProperty("execution_env");
-
-        if (executionEnv == null) {
-            throw new IllegalStateException(
-                "execution_env is missing in config.properties"
-            );
-        }
-
-        // -----------------------------------------------------
-        // 4. Remote execution using Selenium Grid
-        // -----------------------------------------------------
-
-        if (executionEnv.equalsIgnoreCase("remote")) {
-
-            DesiredCapabilities capabilities = new DesiredCapabilities();
-
-            // Operating system configuration
-            if (os.equalsIgnoreCase("windows")) {
-                capabilities.setPlatform(Platform.WIN11);
-            }
-            else if (os.equalsIgnoreCase("linux")) {
-                capabilities.setPlatform(Platform.LINUX);
-            }
-            else if (os.equalsIgnoreCase("mac")) {
-                capabilities.setPlatform(Platform.MAC);
-            }
-            else {
-                throw new IllegalArgumentException("Invalid OS: " + os);
+        try {
+            if ("remote".equals(executionEnv)) {
+                webDriver = createRemoteDriver(os, browser);
+            } else if ("local".equals(executionEnv)) {
+                webDriver = createLocalDriver(browser);
+            } else {
+                throw new IllegalArgumentException(
+                        "Unsupported execution_env '" + executionEnv + "'. Use 'local' or 'remote'.");
             }
 
-            // Browser configuration
-            switch (br.toLowerCase()) {
+            DRIVER.set(webDriver);
+            webDriver.manage().window().maximize();
+            webDriver.manage().deleteAllCookies();
+            webDriver.manage().timeouts().implicitlyWait(IMPLICIT_WAIT);
+            webDriver.get(requiredProperty("appURL2"));
 
-                case "chrome":
-                    capabilities.setBrowserName("chrome");
-                    break;
-
-                case "edge":
-                    capabilities.setBrowserName("MicrosoftEdge");
-                    break;
-
-                case "firefox":
-                    capabilities.setBrowserName("firefox");
-                    break;
-
-                default:
-                    throw new IllegalArgumentException(
-                        "Invalid browser name: " + br
-                    );
+            logger.info("Browser launched successfully: {} ({})", browser, executionEnv);
+            logger.info("Application URL: {}", requiredProperty("appURL2"));
+        } catch (IOException | RuntimeException e) {
+            if (webDriver != null) {
+                try {
+                    webDriver.quit();
+                } catch (RuntimeException quitError) {
+                    e.addSuppressed(quitError);
+                }
             }
-
-            // Connect to Selenium Grid
-            driver = new RemoteWebDriver(
-                new URL("http://localhost:4444/wd/hub"),
-                capabilities
-            );
+            DRIVER.remove();
+            throw e;
         }
-
-        // -----------------------------------------------------
-        // 5. Local execution using browser drivers
-        // -----------------------------------------------------
-
-        else if (executionEnv.equalsIgnoreCase("local")) {
-
-            switch (br.toLowerCase()) {
-
-                case "chrome":
-                    driver = new ChromeDriver();
-                    break;
-
-                case "edge":
-                    driver = new EdgeDriver();
-                    break;
-
-                case "firefox":
-                    driver = new FirefoxDriver();
-                    break;
-
-                default:
-                    throw new IllegalArgumentException(
-                        "Invalid browser name: " + br
-                    );
-            }
-        }
-
-        else {
-            throw new IllegalArgumentException(
-                "Invalid execution environment: " + executionEnv
-            );
-        }
-
-        // -----------------------------------------------------
-        // 6. Browser configuration
-        // Configure window and timeouts before opening website
-        // -----------------------------------------------------
-
-        driver.manage().window().maximize();
-
-        // Delete existing browser cookies
-        driver.manage().deleteAllCookies();
-
-        // Set implicit wait
-        driver.manage().timeouts().implicitlyWait(
-            Duration.ofSeconds(10)
-        );
-
-        // -----------------------------------------------------
-        // 7. Launch application URL
-        // -----------------------------------------------------
-
-        String appURL = p.getProperty("appURL2");
-
-        if (appURL == null || appURL.trim().isEmpty()) {
-            throw new IllegalStateException(
-                "appURL2 is missing in config.properties"
-            );
-        }
-
-        driver.get(appURL);
-
-        logger.info("Browser launched successfully");
-        logger.info("Application URL: " + appURL);
-        logger.info("Execution Environment: " + executionEnv);
-        logger.info("Browser: " + br);
     }
 
-    // =========================================================
-    // TEARDOWN METHOD
-    // Executes after each test class
-    // Closes the browser
-    // =========================================================
+    private Properties loadProperties() throws IOException {
+        Properties properties = new Properties();
+        try (InputStream input = getClass().getResourceAsStream(CONFIG_RESOURCE)) {
+            if (input == null) {
+                throw new IOException("Configuration resource not found: " + CONFIG_RESOURCE);
+            }
+            properties.load(input);
+        }
+        return properties;
+    }
 
-    @AfterClass(groups = {"Sanity", "Regression", "Master"})
+    private String requiredProperty(String key) {
+        String value = p.getProperty(key);
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalStateException("Required property '" + key + "' is missing or blank.");
+        }
+        return value.trim();
+    }
+
+    private WebDriver createLocalDriver(String browser) {
+        switch (normalize(browser, "browser").toLowerCase(Locale.ROOT)) {
+            case "chrome":
+                return new ChromeDriver();
+            case "edge":
+                return new EdgeDriver();
+            case "firefox":
+                return new FirefoxDriver();
+            default:
+                throw new IllegalArgumentException("Unsupported browser: " + browser);
+        }
+    }
+
+    private WebDriver createRemoteDriver(String os, String browser) throws IOException {
+        DesiredCapabilities capabilities = new DesiredCapabilities();
+        capabilities.setPlatform(getPlatform(os));
+
+        String normalizedBrowser = normalize(browser, "browser").toLowerCase(Locale.ROOT);
+        switch (normalizedBrowser) {
+            case "chrome":
+                capabilities.setBrowserName("chrome");
+                break;
+            case "edge":
+                capabilities.setBrowserName("MicrosoftEdge");
+                break;
+            case "firefox":
+                capabilities.setBrowserName("firefox");
+                break;
+            default:
+                throw new IllegalArgumentException("Unsupported browser: " + browser);
+        }
+
+        String gridUrl = p.getProperty("grid_url", DEFAULT_GRID_URL).trim();
+        if (gridUrl.isEmpty()) {
+            throw new IllegalStateException("Property 'grid_url' must not be blank.");
+        }
+        return new RemoteWebDriver(new URL(gridUrl), capabilities);
+    }
+
+    private Platform getPlatform(String os) {
+        switch (normalize(os, "os").toLowerCase(Locale.ROOT)) {
+            case "windows":
+            case "win":
+                return Platform.WIN11;
+            case "linux":
+                return Platform.LINUX;
+            case "mac":
+            case "macos":
+                return Platform.MAC;
+            default:
+                throw new IllegalArgumentException("Unsupported operating system: " + os);
+        }
+    }
+
+    private String normalize(String value, String parameterName) {
+        if (value == null || value.trim().isEmpty()) {
+            throw new IllegalArgumentException("Test parameter '" + parameterName + "' is required.");
+        }
+        return value.trim();
+    }
+
+    @AfterClass(alwaysRun = true)
     public void tearDown() {
-    	
-        if (driver != null) {
-
-            driver.quit();
-            driver = null;
-
-            logger.info("Browser closed successfully");
+        WebDriver webDriver = DRIVER.get();
+        try {
+            if (webDriver != null) {
+                webDriver.quit();
+                if (logger != null) {
+                    logger.info("Browser closed successfully");
+                }
+            }
+        } finally {
+            DRIVER.remove();
         }
     }
-
-    // =========================================================
-    // RANDOM STRING GENERATION
-    // Generates random alphabetic characters
-    // =========================================================
 
     public String randomeString() {
-
-        String generatedstring =
-            RandomStringUtils.randomAlphabetic(5);
-
-        return generatedstring;
+        return RandomStringUtils.randomAlphabetic(5);
     }
-
-    // =========================================================
-    // RANDOM NUMBER GENERATION
-    // Generates random numeric characters
-    // =========================================================
 
     public String randomeNumber() {
-
-        String generatednumber =
-            RandomStringUtils.randomNumeric(10);
-
-        return generatednumber;
+        return RandomStringUtils.randomNumeric(10);
     }
-
-    // =========================================================
-    // RANDOM ALPHANUMERIC GENERATION
-    // Example output: abc@123
-    // =========================================================
 
     public String randomeAlphaNumberic() {
-
-        String generatedstring =
-            RandomStringUtils.randomAlphabetic(3);
-
-        String generatednumber =
-            RandomStringUtils.randomNumeric(3);
-
-        return generatedstring + "@" + generatednumber;
+        return randomAlphaNumeric();
     }
 
-    // =========================================================
-    // SCREENSHOT METHOD
-    // Captures screenshot and saves it in screenshots folder
-    // =========================================================
+    public String randomString() {
+        return RandomStringUtils.randomAlphabetic(5);
+    }
 
-    public String captureScreen(String tname) throws IOException {
+    public String randomNumber() {
+        return RandomStringUtils.randomNumeric(10);
+    }
 
-        // Generate timestamp for unique screenshot filename
-        String timeStamp =
-            new SimpleDateFormat("yyyyMMddhhmmss").format(new Date());
+    public String randomAlphaNumeric() {
+        return RandomStringUtils.randomAlphabetic(3)
+                + "@"
+                + RandomStringUtils.randomNumeric(3);
+    }
 
-        // Capture screenshot
-        TakesScreenshot takesScreenshot = (TakesScreenshot) driver;
+    public String captureScreen(String testName) throws IOException {
+        WebDriver webDriver = getDriver();
+        if (webDriver == null) {
+            throw new IllegalStateException("Cannot capture a screenshot: no WebDriver is active on this thread.");
+        }
+        if (!(webDriver instanceof TakesScreenshot)) {
+            throw new IllegalStateException("The active WebDriver does not support screenshots.");
+        }
 
-        File sourceFile =
-            takesScreenshot.getScreenshotAs(OutputType.FILE);
+        String safeTestName = testName == null || testName.trim().isEmpty()
+                ? "screenshot"
+                : testName.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+        Path screenshotDirectory = Paths.get(System.getProperty("user.dir"), "screenshots");
+        Files.createDirectories(screenshotDirectory);
 
-        // Create screenshot destination path
-        String targetFilePath =
-            System.getProperty("user.dir")
-            + "\\screenshots\\"
-            + tname
-            + "_"
-            + timeStamp
-            + ".png";
+        String fileName = safeTestName + "_"
+                + LocalDateTime.now().format(SCREENSHOT_TIMESTAMP)
+                + "_" + UUID.randomUUID() + ".png";
+        Path screenshotPath = screenshotDirectory.resolve(fileName);
+        Path temporaryScreenshot = ((TakesScreenshot) webDriver).getScreenshotAs(OutputType.FILE).toPath();
+        Files.copy(temporaryScreenshot, screenshotPath);
 
-        File targetFile = new File(targetFilePath);
-
-        // Ensure screenshots directory exists
-        targetFile.getParentFile().mkdirs();
-
-        // Copy screenshot to destination
-        java.nio.file.Files.copy(
-            sourceFile.toPath(),
-            targetFile.toPath(),
-            java.nio.file.StandardCopyOption.REPLACE_EXISTING
-        );
-
-        return targetFilePath;
+        return screenshotPath.toAbsolutePath().toString();
     }
 }
