@@ -1,20 +1,17 @@
 package utilities;
 
-import java.awt.Desktop;
-import java.io.File;
 import java.io.IOException;
-//import java.net.URL;
-import java.net.URL;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.UUID;
 
-//Extent report 5.x...//version
-
-import java.text.SimpleDateFormat;
-import java.util.Date;
-import java.util.List;
-
-import org.apache.commons.mail.DefaultAuthenticator;
-import org.apache.commons.mail.ImageHtmlEmail;
-import org.apache.commons.mail.resolver.DataSourceUrlResolver;
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+import org.testng.ISuite;
+import org.testng.ISuiteListener;
 import org.testng.ITestContext;
 import org.testng.ITestListener;
 import org.testng.ITestResult;
@@ -27,116 +24,124 @@ import com.aventstack.extentreports.reporter.configuration.Theme;
 
 import testBase.BaseClass;
 
-public class ExtentReportManager implements ITestListener {
-	public ExtentSparkReporter sparkReporter;
-	public ExtentReports extent;
-	public ExtentTest test;
+public class ExtentReportManager implements ITestListener, ISuiteListener {
 
-	String repName;
+    private static final Logger LOGGER = LogManager.getLogger(ExtentReportManager.class);
+    private static final DateTimeFormatter TIMESTAMP_FORMAT =
+            DateTimeFormatter.ofPattern("uuuuMMdd_HHmmss_SSS");
 
-	public void onStart(ITestContext testContext) {
-		
-		/*SimpleDateFormat df=new SimpleDateFormat("yyyy.MM.dd.HH.mm.ss");
-		Date dt=new Date();
-		String currentdatetimestamp=df.format(dt);
-		*/
-		
-		String timeStamp = new SimpleDateFormat("yyyy.MM.dd.HH.mm.ss").format(new Date());// time stamp
-		repName = "Test-Report-" + timeStamp + ".html";
-		sparkReporter = new ExtentSparkReporter(".\\reports\\" + repName);// specify location of the report
+    private ExtentReports extent;
+    private Path reportPath;
 
-		sparkReporter.config().setDocumentTitle("opencart Automation Report"); // Title of report
-		sparkReporter.config().setReportName("opencart Functional Testing"); // name of the report
-		sparkReporter.config().setTheme(Theme.DARK);
-		
-		extent = new ExtentReports();
-		extent.attachReporter(sparkReporter);
-		extent.setSystemInfo("Application", "opencart");
-		extent.setSystemInfo("Module", "Admin");
-		extent.setSystemInfo("Sub Module", "Customers");
-		extent.setSystemInfo("User Name", System.getProperty("user.name"));
-		extent.setSystemInfo("Environemnt", "QA");
-		
-		String os = testContext.getCurrentXmlTest().getParameter("os");
-		extent.setSystemInfo("Operating System", os);
-		
-		String browser = testContext.getCurrentXmlTest().getParameter("browser");
-		extent.setSystemInfo("Browser", browser);
-		
-		List<String> includedGroups = testContext.getCurrentXmlTest().getIncludedGroups();
-		if(!includedGroups.isEmpty()) {
-		extent.setSystemInfo("Groups", includedGroups.toString());
-		}
-	}
+    @Override
+    public synchronized void onStart(ISuite suite) {
+        initializeReport();
+        LOGGER.info("Starting Extent report for suite: {}", suite.getName());
+    }
 
-	public void onTestSuccess(ITestResult result) {
-	
-		test = extent.createTest(result.getTestClass().getName());
-		test.assignCategory(result.getMethod().getGroups()); // to display groups in report
-		test.log(Status.PASS,result.getName()+" got successfully executed");
-		
-	}
+    @Override
+    public void onStart(ITestContext context) {
+        initializeReport();
+    }
 
-	public void onTestFailure(ITestResult result) {
-		test = extent.createTest(result.getTestClass().getName());
-		test.assignCategory(result.getMethod().getGroups());
-		
-		test.log(Status.FAIL,result.getName()+" got failed");
-		test.log(Status.INFO, result.getThrowable().getMessage());
-		
-		try {
-			String imgPath = new BaseClass().captureScreen(result.getName());
-			test.addScreenCaptureFromPath(imgPath);
-			
-		} catch (IOException e1) {
-			e1.printStackTrace();
-		}
-	}
+    private synchronized void initializeReport() {
+        if (extent != null) {
+            return;
+        }
 
-	public void onTestSkipped(ITestResult result) {
-		test = extent.createTest(result.getTestClass().getName());
-		test.assignCategory(result.getMethod().getGroups());
-		test.log(Status.SKIP, result.getName()+" got skipped");
-		test.log(Status.INFO, result.getThrowable().getMessage());
-	}
+        try {
+            Path reportsDirectory = Paths.get(System.getProperty("user.dir"), "reports");
+            Files.createDirectories(reportsDirectory);
+            String reportName = "Test-Report-"
+                    + LocalDateTime.now().format(TIMESTAMP_FORMAT)
+                    + "-" + UUID.randomUUID() + ".html";
+            reportPath = reportsDirectory.resolve(reportName).toAbsolutePath();
 
-	public void onFinish(ITestContext testContext) {
-		
-		extent.flush();
-		
-		String pathOfExtentReport = System.getProperty("user.dir")+"\\reports\\"+repName;
-		File extentReport = new File(pathOfExtentReport);
-		
-		try {
-			Desktop.getDesktop().browse(extentReport.toURI());
-		} catch (IOException e) {
-			e.printStackTrace();
-		}
+            ExtentSparkReporter sparkReporter = new ExtentSparkReporter(reportPath.toString());
+            sparkReporter.config().setDocumentTitle("OpenCart Automation Report");
+            sparkReporter.config().setReportName("OpenCart Functional Testing");
+            sparkReporter.config().setTheme(Theme.DARK);
 
-		
-		/*  try {
-			  URL url = new  URL("file:///"+System.getProperty("user.dir")+"\\reports\\"+repName);
-		  
-		  // Create the email message 
-		  ImageHtmlEmail email = new ImageHtmlEmail();
-		  email.setDataSourceResolver(new DataSourceUrlResolver(url));
-		  email.setHostName("smtp.googlemail.com"); 
-		  email.setSmtpPort(465);
-		  email.setAuthenticator(new DefaultAuthenticator("pavanoltraining@gmail.com","password")); 
-		  email.setSSLOnConnect(true);
-		  email.setFrom("pavanoltraining@gmail.com"); //Sender
-		  email.setSubject("Test Results");
-		  email.setMsg("Please find Attached Report....");
-		  email.addTo("pavankumar.busyqa@gmail.com"); //Receiver 
-		  email.attach(url, "extent report", "please check report..."); 
-		  email.send(); // send the email 
-		  }
-		  catch(Exception e) 
-		  { 
-			  e.printStackTrace(); 
-			  }
-		 */ 
-		 
-	}
+            extent = new ExtentReports();
+            extent.attachReporter(sparkReporter);
+            extent.setSystemInfo("Application", "OpenCart");
+            extent.setSystemInfo("User", System.getProperty("user.name", "unknown"));
+            extent.setSystemInfo("Operating System", System.getProperty("os.name", "unknown"));
+            extent.setSystemInfo("Java Version", System.getProperty("java.version", "unknown"));
+        } catch (IOException e) {
+            throw new IllegalStateException("Unable to create the reports directory.", e);
+        }
+    }
 
+    @Override
+    public void onTestSuccess(ITestResult result) {
+        ExtentTest test = createTest(result);
+        addExecutionContext(test, result.getTestContext());
+        long durationMillis = result.getEndMillis() - result.getStartMillis();
+        test.log(Status.PASS, "Test passed in " + durationMillis + " ms.");
+    }
+
+    @Override
+    public void onTestFailure(ITestResult result) {
+        ExtentTest test = createTest(result);
+        addExecutionContext(test, result.getTestContext());
+        test.log(Status.FAIL, "Test failed.");
+
+        Throwable failure = result.getThrowable();
+        if (failure != null) {
+            test.log(Status.INFO, failure.toString());
+        }
+
+        Object testInstance = result.getInstance();
+        if (testInstance instanceof BaseClass) {
+            try {
+                String screenshotPath = ((BaseClass) testInstance).captureScreen(result.getName());
+                test.addScreenCaptureFromPath(screenshotPath, "Failure screenshot");
+            } catch (IOException | RuntimeException e) {
+                test.log(Status.WARNING, "Could not capture failure screenshot: " + e.getMessage());
+                LOGGER.warn("Could not capture screenshot for test {}", result.getName(), e);
+            }
+        } else {
+            test.log(Status.WARNING, "Screenshot unavailable: test instance does not extend BaseClass.");
+        }
+    }
+
+    @Override
+    public void onTestSkipped(ITestResult result) {
+        ExtentTest test = createTest(result);
+        addExecutionContext(test, result.getTestContext());
+        test.log(Status.SKIP, "Test skipped.");
+
+        Throwable reason = result.getThrowable();
+        if (reason != null) {
+            test.log(Status.INFO, reason.toString());
+        }
+    }
+
+    private ExtentTest createTest(ITestResult result) {
+        initializeReport();
+        ExtentTest test = extent.createTest(
+                result.getTestClass().getName() + "." + result.getName());
+        test.assignCategory(result.getMethod().getGroups());
+        return test;
+    }
+
+    private void addExecutionContext(ExtentTest test, ITestContext context) {
+        String browser = context.getCurrentXmlTest().getParameter("browser");
+        String os = context.getCurrentXmlTest().getParameter("os");
+        if (browser != null && !browser.trim().isEmpty()) {
+            test.info("Browser: " + browser);
+        }
+        if (os != null && !os.trim().isEmpty()) {
+            test.info("Operating system: " + os);
+        }
+    }
+
+    @Override
+    public synchronized void onFinish(ISuite suite) {
+        if (extent != null) {
+            extent.flush();
+            LOGGER.info("Extent report saved to: {}", reportPath);
+        }
+    }
 }
